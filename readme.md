@@ -1,101 +1,168 @@
-# Prediksi Langganan Deposito Berjangka Bank
+# Prediksi Kalori yang Terbakar Saat Berolahraga
 
-Model klasifikasi untuk membantu tim pemasaran memprioritaskan nasabah dalam kampanye telemarketing deposito berjangka.
+Model regresi untuk memperkirakan jumlah kalori yang terbakar selama sesi latihan gym berdasarkan karakteristik anggota dan aktivitas olahraga.
 
-**Fokus proyek:** analisis perilaku kampanye, perbandingan enam algoritma klasifikasi, dan evaluasi model berdasarkan hasil pada data uji.
+**Fokus proyek:** exploratory data analysis, penerapan Multiple Linear Regression, interpretasi koefisien, evaluasi multikolinearitas menggunakan Variance Inflation Factor (VIF), dan pengukuran performa model pada data uji.
 
 ## Ringkasan Eksekutif
 
-Kampanye telemarketing bank perlu mengalokasikan waktu agen secara efektif: hanya sebagian nasabah yang akhirnya berlangganan deposito. Proyek ini menggunakan data kampanye pemasaran bank untuk memprediksi apakah seorang nasabah akan berlangganan (`yes`/`no`), sehingga skor model dapat menjadi salah satu masukan untuk menyusun prioritas tindak lanjut.
+Memperkirakan pengeluaran kalori selama aktivitas olahraga dapat membantu memahami hubungan antara karakteristik individu, intensitas latihan, dan energi yang digunakan. Proyek ini menggunakan Gym Members Exercise Dataset untuk membangun model regresi yang memprediksi jumlah kalori terbakar (`Calories_Burned`) berdasarkan karakteristik anggota gym dan aktivitas latihan.
 
-Enam model dibandingkan pada holdout test set. **Random Forest** menghasilkan ROC-AUC tertinggi (**0,924**) dan precision tertinggi (**0,789**), tetapi recall-nya hanya **0,231**. Karena itu, model ini lebih sesuai sebagai baseline pemeringkatan prospek berpresisi tinggi daripada sebagai penyaring yang menangkap semua calon pelanggan. Hasil ini belum merupakan bukti dampak bisnis; threshold dan kebijakan kontak perlu diuji melalui pilot terkontrol.
+Analisis dimulai dengan pemeriksaan data dan Exploratory Data Analysis (EDA), kemudian dilanjutkan dengan pembangunan model Multiple Linear Regression. Salah satu perhatian utama dalam pemodelan adalah multikolinearitas, yaitu kondisi ketika variabel independen memiliki hubungan linear yang kuat satu sama lain. Pemeriksaan VIF digunakan untuk mengevaluasi kondisi tersebut sebelum menentukan fitur akhir.
+
+Pada evaluasi menggunakan test set, model menghasilkan **R² sebesar 0,9718**, MAE sebesar **35,35 kcal**, dan RMSE sebesar **45,38 kcal**. Hasil ini menunjukkan bahwa model mampu menjelaskan sebagian besar variasi kalori terbakar pada data uji. Namun, performa tersebut tetap perlu dipahami dalam konteks karakteristik dataset dan asumsi regresi linear.
 
 ## Dataset
 
-Dataset berisi **45.211 observasi dan 17 kolom**. Target awal tidak seimbang: **39.922 nasabah tidak berlangganan (88,3%)** dan **5.289 berlangganan (11,7%)**. Setelah notebook menghapus outlier, data yang digunakan untuk pemodelan berjumlah **34.719 baris**; proporsi target pada data tersebut berubah menjadi **91,64% `no`** dan **8,36% `yes`**.
+Dataset yang digunakan adalah **Gym Members Exercise Dataset**, yang diperoleh dari Kaggle.
 
-| Kolom       | Deskripsi                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| `age`       | Usia nasabah dalam tahun.                                                                         |
-| `job`       | Jenis pekerjaan nasabah.                                                                          |
-| `marital`   | Status perkawinan (`divorced` pada sumber mencakup cerai atau janda/duda).                        |
-| `education` | Tingkat pendidikan.                                                                               |
-| `default`   | Apakah nasabah memiliki kredit dalam status gagal bayar.                                          |
-| `balance`   | Saldo rata-rata tahunan dalam euro.                                                               |
-| `housing`   | Apakah nasabah memiliki pinjaman perumahan.                                                       |
-| `loan`      | Apakah nasabah memiliki pinjaman pribadi.                                                         |
-| `contact`   | Jenis komunikasi kontak terakhir pada kampanye saat ini.                                          |
-| `day`       | Hari dalam bulan saat kontak terakhir dilakukan.                                                  |
-| `month`     | Bulan saat kontak terakhir dilakukan.                                                             |
-| `duration`  | Durasi kontak terakhir dalam detik.                                                               |
-| `campaign`  | Jumlah kontak pada kampanye saat ini untuk nasabah tersebut, termasuk kontak terakhir.            |
-| `pdays`     | Jarak hari sejak kontak dari kampanye sebelumnya; `-1` berarti belum pernah dihubungi sebelumnya. |
-| `previous`  | Jumlah kontak sebelum kampanye saat ini.                                                          |
-| `poutcome`  | Hasil kampanye pemasaran sebelumnya.                                                              |
-| `y`         | Target: apakah nasabah berlangganan deposito berjangka (`yes`/`no`).                              |
+Dataset awal terdiri dari **973 observasi dan 15 kolom**. Setiap baris merepresentasikan data anggota gym beserta karakteristik fisik dan aktivitas latihan mereka.
 
-Pemeriksaan notebook menunjukkan tidak ada nilai kosong. Dataset sumber berada di [`Dataset/`](./Dataset/), dan CSV dibaca menggunakan pemisah titik koma.
+Target pemodelan adalah `Calories_Burned`, yaitu jumlah kalori yang terbakar selama sesi latihan.
+
+| Kolom | Deskripsi |
+|---|---|
+| `Age` | Usia anggota gym dalam tahun. |
+| `Gender` | Jenis kelamin anggota. |
+| `Weight (kg)` | Berat badan dalam kilogram. |
+| `Height (m)` | Tinggi badan dalam meter. |
+| `Max_BPM` | Detak jantung maksimum selama aktivitas. |
+| `Avg_BPM` | Rata-rata detak jantung selama aktivitas. |
+| `Resting_BPM` | Detak jantung saat istirahat. |
+| `Session_Duration (hours)` | Durasi sesi latihan dalam jam. |
+| `Calories_Burned` | Jumlah kalori yang terbakar; variabel target. |
+| `Workout_Type` | Jenis latihan yang dilakukan. |
+| `Fat_Percentage` | Persentase lemak tubuh. |
+| `Water_Intake (liters)` | Konsumsi air dalam liter. |
+| `Workout_Frequency (days/week)` | Frekuensi latihan dalam satu minggu. |
+| `Experience_Level` | Tingkat pengalaman anggota gym. |
+| `BMI` | Body Mass Index atau indeks massa tubuh. |
 
 ## Metodologi
 
-1. **Pemeriksaan data dan EDA** — memeriksa tipe data, statistik deskriptif, nilai kosong, duplikasi, distribusi kategori dan target, serta distribusi fitur numerik.
-2. **Pembersihan** — menghapus baris yang berada di luar batas IQR pada `age`, `balance`, `campaign`, atau `duration`. Proses ini mengurangi data dari 45.211 menjadi 34.719 baris.
-3. **Pembagian data** — memisahkan fitur dan target, lalu membagi data secara acak menjadi 80% train dan 20% test (`random_state=42`).
-4. **Preprocessing** — menerapkan `MinMaxScaler` pada fitur numerik (fit pada train saja), one-hot encoding pada kategori, lalu menyelaraskan kolom train dan test. Hasil akhirnya 42 fitur.
-5. **Pemodelan dan tuning** — melatih Logistic Regression, Decision Tree, Random Forest, SVM, KNN, dan Naive Bayes. KNN dituning dengan RandomizedSearchCV 30 kandidat, 5-fold CV, dan scoring macro-F1. Random Forest dituning dengan 40 kandidat, 5-fold CV, dan scoring precision untuk kelas `yes`.
-6. **Evaluasi** — membandingkan Accuracy, Precision, Recall, F1-Score, ROC-AUC, confusion matrix, dan kurva ROC pada test set.
+1. **Pemeriksaan data dan EDA** — memeriksa struktur dataset, tipe data, statistik deskriptif, distribusi variabel, serta hubungan antara fitur dan target `Calories_Burned`. Analisis visual digunakan untuk memahami pola data dan karakteristik aktivitas latihan.
 
-Notebook **tidak menerapkan oversampling, undersampling, atau metode resampling lain** untuk mengatasi ketidakseimbangan target. Pembagian train-test juga tidak menggunakan stratifikasi.
+2. **Persiapan data** — menentukan variabel target dan fitur kandidat, serta memeriksa kesesuaian tipe data dan karakteristik setiap variabel sebelum pemodelan.
 
-## Perbandingan Model
+3. **Analisis multikolinearitas** — menggunakan Variance Inflation Factor (VIF) untuk mengidentifikasi fitur yang memiliki hubungan linear kuat dengan fitur lainnya. Hasil pemeriksaan menunjukkan bahwa `BMI` memiliki VIF sebesar **63,92**, sedangkan `Experience_Level` memiliki VIF sebesar **5,20** dan korelasi sebesar **0,84** dengan `Workout_Frequency`.
 
-Semua metrik di bawah dihitung pada test set; precision, recall, dan F1-Score menganggap `yes` sebagai kelas positif.
+4. **Feature selection** — menghapus `BMI` karena multikolinearitas yang sangat tinggi akibat keterkaitannya secara matematis dengan berat dan tinggi badan. `Experience_Level` juga dihapus karena memiliki hubungan kuat dengan `Workout_Frequency`. Model akhir menggunakan **10 prediktor numerik**.
 
-| Model                       |  Accuracy | Precision |    Recall |  F1-Score |   ROC-AUC |
-| --------------------------- | --------: | --------: | --------: | --------: | --------: |
-| Logistic Regression         |     0,929 |     0,674 |     0,305 |     0,420 |     0,900 |
-| Decision Tree               |     0,903 |     0,426 |     0,426 |     0,426 |     0,687 |
-| **Random Forest (tuned)**   | **0,930** | **0,789** |     0,231 |     0,358 | **0,924** |
-| Support Vector Machine      |     0,928 |     0,694 |     0,257 |     0,375 |     0,892 |
-| K-Nearest Neighbors (tuned) |     0,923 |     0,594 |     0,283 |     0,383 |     0,817 |
-| Naive Bayes                 |     0,880 |     0,355 | **0,526** | **0,423** |     0,832 |
+5. **Pembagian data** — membagi dataset menjadi training set sebesar 80% dan testing set sebesar 20%, dengan `random_state=42`.
 
-Random Forest dipilih sebagai model terbaik dalam notebook karena memiliki **ROC-AUC dan precision tertinggi** pada test set. Tuning memilih 300 pohon, `max_depth=20`, `min_samples_leaf=8`, `max_features=log2`, dan `class_weight=None`; precision rata-rata 5-fold CV adalah **0,768**. Pilihan ini bukan yang terbaik untuk semua tujuan: Naive Bayes mencatat recall dan F1-Score tertinggi. Recall Random Forest yang rendah berarti sebagian besar pelanggan yang benar-benar berlangganan tidak terdeteksi pada threshold default.
+6. **Pemodelan** — membangun model Multiple Linear Regression untuk mempelajari hubungan linear antara fitur independen dan jumlah kalori yang terbakar.
 
-## Insight dan Rekomendasi Bisnis
+7. **Evaluasi model** — mengukur performa menggunakan R², MAE, MSE, RMSE, dan MAPE. Selain itu, koefisien regresi dianalisis untuk memahami arah dan besarnya perubahan prediksi ketika suatu variabel independen berubah.
 
-- **Durasi kontak adalah fitur terpenting pada Random Forest**, disusul saldo, usia, hari kontak, hasil kampanye sebelumnya yang sukses, `pdays`, dan jumlah kontak pada kampanye saat ini. Feature importance menunjukkan kontribusi prediktif, bukan hubungan sebab-akibat.
-- **Hasil sukses dari kampanye sebelumnya** termasuk sinyal penting. Pertimbangkan riwayat respons sebagai salah satu masukan untuk prioritas tindak lanjut, sambil menguji dampaknya pada kampanye baru.
-- **Durasi kontak baru diketahui setelah percakapan berlangsung.** Karena itu, model saat ini tidak tepat digunakan apa adanya untuk memilih prospek sebelum panggilan. Buat dan evaluasi versi pre-call tanpa `duration` untuk pemeringkatan prospek; gunakan durasi hanya untuk analisis atau keputusan setelah kontak.
-- **Jangan mengandalkan accuracy saja.** Target tidak seimbang, dan Random Forest melewatkan banyak pelanggan yang berlangganan pada threshold default. Uji threshold berdasarkan kapasitas agen, biaya kontak, dan trade-off precision-recall; bandingkan hasil dengan baseline.
-- Jalankan pilot terkontrol dan pantau tingkat konversi inkremental, jumlah prospek yang terjangkau, biaya per langganan, serta performa antarsegmen. Tinjau penggunaan atribut demografis dan penerapan model sesuai kebijakan privasi dan fairness bank.
-- Penghapusan outlier menghilangkan **10.492 baris** dan mengubah prevalensi target. Validasi ulang kebijakan ini—terutama batas usia IQR—agar nasabah valid tidak terbuang dan hasil evaluasi tetap mencerminkan populasi operasional.
+## Evaluasi Model
+
+Model dievaluasi menggunakan data uji yang tidak digunakan selama proses pelatihan.
+
+| Metrik | Hasil |
+|---|---:|
+| R² Score | **0,9718** |
+| MAE | **35,35 kcal** |
+| MSE | **2.059,27** |
+| RMSE | **45,38 kcal** |
+| MAPE | **4,11%** |
+
+**Interpretasi:**
+
+- **R² sebesar 0,9718** menunjukkan bahwa model dapat menjelaskan sekitar 97,18% variasi target pada data uji.
+- **MAE sebesar 35,35 kcal** berarti rata-rata selisih absolut antara hasil prediksi dan nilai aktual sekitar 35,35 kcal.
+- **RMSE sebesar 45,38 kcal** menunjukkan besarnya kesalahan prediksi dengan penalti lebih besar terhadap kesalahan yang tinggi.
+- **MAPE sebesar 4,11%** menggambarkan rata-rata kesalahan persentase absolut prediksi terhadap nilai aktual.
+
+Secara keseluruhan, hasil evaluasi menunjukkan performa prediksi yang baik pada testing set. Meskipun demikian, hasil ini belum membuktikan bahwa model akan memiliki performa serupa pada populasi anggota gym atau kondisi latihan yang berbeda.
+
+## Interpretasi Koefisien dan Hubungan Variabel
+
+Model Multiple Linear Regression menghasilkan koefisien yang menggambarkan perubahan nilai prediksi `Calories_Burned` ketika suatu fitur meningkat satu satuan, dengan fitur lainnya dianggap tetap.
+
+Beberapa koefisien model:
+
+| Variabel | Koefisien | Interpretasi |
+|---|---:|---|
+| `Session_Duration` | +686,95 | Penambahan durasi latihan satu jam berkaitan dengan kenaikan prediksi kalori sebesar sekitar 686,95 kcal, dengan fitur lain tetap. |
+| `Height` | +95,87 | Kenaikan tinggi badan satu meter berkaitan dengan kenaikan prediksi kalori sebesar sekitar 95,87 kcal, dengan fitur lain tetap. |
+
+Koefisien regresi menunjukkan hubungan prediktif dalam model, bukan hubungan sebab-akibat. Besarnya koefisien juga dipengaruhi oleh satuan pengukuran masing-masing fitur sehingga tidak dapat dibandingkan secara langsung tanpa mempertimbangkan skalanya.
+
+## Contoh Prediksi
+
+Model digunakan untuk memperkirakan jumlah kalori yang terbakar berdasarkan profil latihan tertentu.
+
+Salah satu contoh input yang digunakan:
+
+| Variabel | Nilai |
+|---|---:|
+| Age | 25 |
+| Gender | Female |
+| Weight | 70 kg |
+| Workout Type | Strength |
+| Session Duration | 1,5 jam |
+
+Hasil prediksi yang ditampilkan dalam proyek:
+
+**Estimasi kalori terbakar: 1.117,42 kcal**
+
+Nilai tersebut merupakan contoh hasil prediksi untuk profil latihan yang diberikan, bukan jaminan jumlah kalori aktual yang akan terbakar oleh setiap individu dengan karakteristik serupa.
+
+## Insight dan Kesimpulan
+
+- **Durasi latihan merupakan salah satu faktor penting dalam model.** Koefisien `Session_Duration` menunjukkan hubungan positif dengan jumlah kalori yang diprediksi.
+- **Multikolinearitas perlu diperhatikan sebelum membangun model regresi.** Fitur `BMI` dihapus karena VIF yang sangat tinggi, sedangkan `Experience_Level` dihapus karena memiliki korelasi kuat dengan frekuensi latihan.
+- **Pemilihan fitur membantu menyederhanakan model.** Model akhir menggunakan 10 prediktor numerik setelah evaluasi multikolinearitas.
+- **Model menghasilkan performa yang baik pada data uji.** R² sebesar 0,9718 menunjukkan kemampuan model dalam menjelaskan variasi target pada data yang dievaluasi.
+- **Hasil prediksi bukan hubungan kausal.** Model menunjukkan pola hubungan dalam dataset dan tidak membuktikan bahwa perubahan satu variabel secara langsung menyebabkan perubahan jumlah kalori terbakar.
+
+## Teknologi yang Digunakan
+
+| Teknologi | Penggunaan |
+|---|---|
+| Python | Bahasa pemrograman utama. |
+| Pandas | Manipulasi dan analisis data. |
+| NumPy | Operasi numerik. |
+| Matplotlib | Visualisasi data. |
+| Seaborn | Visualisasi statistik. |
+| Scikit-learn | Pembangunan dan evaluasi model regresi. |
 
 ## Struktur Repositori
 
 ```text
 .
-├── Dataset/
-│   └── Banking Dataset - Marketing Target.csv
-├── Banking Dataset - Marketing Target Deposito.ipynb
+├── dataset/
+│   └── gym_members_exercise_tracking.csv
+├── notebooks/
+│   └── linear_regression.ipynb
 └── README.md
 ```
 
 ## Menjalankan Notebook
 
 1. Clone repositori dan masuk ke direktori proyek.
-2. Siapkan Python dan pasang dependensi notebook:
 
-   ```bash
-   python -m pip install pandas numpy matplotlib seaborn scikit-learn jupyter
-   ```
+2. Siapkan Python dan instal dependensi:
 
-3. Jalankan Jupyter dari direktori root agar path CSV relatif dapat ditemukan:
+```bash
+python -m pip install pandas numpy matplotlib seaborn scikit-learn jupyter
+```
 
-   ```bash
-   jupyter notebook
-   ```
+3. Jalankan Jupyter Notebook dari direktori root:
 
-4. Buka [notebook analisis](./Banking%20Dataset%20-%20Marketing%20Target%20Deposito.ipynb) dan jalankan sel secara berurutan.
+```bash
+jupyter notebook
+```
 
-Notebook memuat data dari `Dataset/Banking Dataset - Marketing Target.csv` dengan delimiter `;`.
+4. Buka notebook analisis:
+
+[`linear_regression.ipynb`](./notebooks/linear_regression.ipynb)
+
+5. Jalankan seluruh sel notebook secara berurutan untuk mengikuti proses analisis data, pemeriksaan multikolinearitas, pembangunan model, hingga evaluasi dan prediksi.
+
+---
+
+**Project Type:** Supervised Machine Learning — Regression  
+**Algorithm:** Multiple Linear Regression  
+**Target Variable:** `Calories_Burned`  
+**Dataset:** Gym Members Exercise Dataset
